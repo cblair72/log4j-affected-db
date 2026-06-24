@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Popular Books Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border-bottom: 1px solid #334155;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header .icon { font-size: 2rem; }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      padding: 20px 32px;
+      background: #0f1117;
+      border-bottom: 1px solid #1e293b;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tab-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      padding: 8px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover { background: #253348; color: #e2e8f0; }
+
+    .tab-btn.active {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 20px;
+      padding: 16px 32px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px 22px;
+      min-width: 140px;
+    }
+
+    .stat-card .label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-card .value { font-size: 1.5rem; font-weight: 700; color: #f1f5f9; margin-top: 4px; }
+
+    .main {
+      padding: 20px 32px 40px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .book-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .book-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      border-color: #3b82f6;
+    }
+
+    .book-cover {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+      background: #0f172a;
+      display: block;
+    }
+
+    .book-cover-placeholder {
+      width: 100%;
+      aspect-ratio: 2/3;
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f2744 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+    }
+
+    .book-info {
+      padding: 12px 14px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .book-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .book-author {
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    .book-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .rank-badge {
+      background: #3b82f6;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .year-badge {
+      font-size: 0.72rem;
+      color: #475569;
+    }
+
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 80px 20px;
+      color: #475569;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid #334155;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error {
+      background: #1e1a2e;
+      border: 1px solid #7c3aed;
+      border-radius: 10px;
+      padding: 24px;
+      text-align: center;
+      color: #a78bfa;
+    }
+
+    .refresh-btn {
+      background: #3b82f6;
+      border: none;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      transition: background 0.15s;
+    }
+
+    .refresh-btn:hover { background: #2563eb; }
+
+    .updated-at {
+      font-size: 0.75rem;
+      color: #475569;
+      margin-left: auto;
+      align-self: center;
+    }
+
+    @media (max-width: 600px) {
+      header, .controls, .stats-bar, .main { padding-left: 16px; padding-right: 16px; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">📚</div>
+  <div>
+    <h1>Popular Books Dashboard</h1>
+    <p>Trending books right now — powered by Open Library</p>
+  </div>
+</header>
+
+<div class="controls">
+  <button class="tab-btn active" data-period="now">Trending Now</button>
+  <button class="tab-btn" data-period="weekly">This Week</button>
+  <button class="tab-btn" data-period="monthly">This Month</button>
+  <button class="tab-btn" data-period="yearly">This Year</button>
+  <span class="updated-at" id="updated-at"></span>
+</div>
+
+<div class="stats-bar" id="stats-bar">
+  <div class="stat-card"><div class="label">Books shown</div><div class="value" id="stat-count">—</div></div>
+  <div class="stat-card"><div class="label">Unique authors</div><div class="value" id="stat-authors">—</div></div>
+  <div class="stat-card"><div class="label">Avg. year</div><div class="value" id="stat-year">—</div></div>
+</div>
+
+<div class="main">
+  <div class="section-title" id="section-label">Trending Now</div>
+  <div id="content"><div class="loading"><div class="spinner"></div><span>Loading books…</span></div></div>
+</div>
+
+<script>
+  const LIMIT = 24;
+  const COVER_BASE = 'https://covers.openlibrary.org/b/olid/';
+  const BOOK_BASE = 'https://openlibrary.org';
+
+  const LABELS = {
+    now: 'Trending Right Now',
+    weekly: 'Top Books This Week',
+    monthly: 'Top Books This Month',
+    yearly: 'Top Books This Year',
+  };
+
+  let currentPeriod = 'now';
+
+  async function fetchBooks(period) {
+    const url = `https://openlibrary.org/trending/${period}.json?limit=${LIMIT}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  function getCoverUrl(work) {
+    if (work.cover_edition_key) return `${COVER_BASE}${work.cover_edition_key}-M.jpg`;
+    if (work.cover_id) return `https://covers.openlibrary.org/b/id/${work.cover_id}-M.jpg`;
+    return null;
+  }
+
+  function renderBooks(works) {
+    const authors = new Set();
+    const years = [];
+
+    works.forEach(w => {
+      (w.author_name || []).forEach(a => authors.add(a));
+      if (w.first_publish_year) years.push(w.first_publish_year);
+    });
+
+    document.getElementById('stat-count').textContent = works.length;
+    document.getElementById('stat-authors').textContent = authors.size;
+    document.getElementById('stat-year').textContent = years.length
+      ? Math.round(years.reduce((a, b) => a + b, 0) / years.length)
+      : '—';
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+
+    works.forEach((work, i) => {
+      const coverUrl = getCoverUrl(work);
+      const title = work.title || 'Unknown Title';
+      const author = work.author_name ? work.author_name.slice(0, 2).join(', ') : 'Unknown Author';
+      const year = work.first_publish_year || '';
+      const href = work.key ? `${BOOK_BASE}${work.key}` : '#';
+
+      const card = document.createElement('a');
+      card.className = 'book-card';
+      card.href = href;
+      card.target = '_blank';
+      card.rel = 'noopener noreferrer';
+
+      let coverHtml;
+      if (coverUrl) {
+        coverHtml = `<img class="book-cover" src="${coverUrl}" alt="${title}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=\\"book-cover-placeholder\\">📖</div>'" />`;
+      } else {
+        coverHtml = `<div class="book-cover-placeholder">📖</div>`;
+      }
+
+      card.innerHTML = `
+        ${coverHtml}
+        <div class="book-info">
+          <div class="book-title">${escHtml(title)}</div>
+          <div class="book-author">${escHtml(author)}</div>
+          <div class="book-meta">
+            <span class="rank-badge">#${i + 1}</span>
+            ${year ? `<span class="year-badge">${year}</span>` : ''}
+          </div>
+        </div>
+      `;
+
+      grid.appendChild(card);
+    });
+
+    return grid;
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  async function load(period) {
+    const content = document.getElementById('content');
+    const label = document.getElementById('section-label');
+    const updatedAt = document.getElementById('updated-at');
+
+    label.textContent = LABELS[period] || 'Trending Books';
+    content.innerHTML = '<div class="loading"><div class="spinner"></div><span>Loading books…</span></div>';
+
+    try {
+      const data = await fetchBooks(period);
+      const works = (data.works || []).slice(0, LIMIT);
+
+      if (!works.length) {
+        content.innerHTML = '<div class="error">No books found for this period.</div>';
+        return;
+      }
+
+      content.innerHTML = '';
+      content.appendChild(renderBooks(works));
+
+      const now = new Date();
+      updatedAt.textContent = `Updated ${now.toLocaleTimeString()}`;
+    } catch (err) {
+      content.innerHTML = `
+        <div class="error">
+          <div>Failed to load books: ${escHtml(err.message)}</div>
+          <button class="refresh-btn" onclick="load('${period}')">Retry</button>
+        </div>`;
+    }
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentPeriod = btn.dataset.period;
+      load(currentPeriod);
+    });
+  });
+
+  load('now');
+</script>
+</body>
+</html>
